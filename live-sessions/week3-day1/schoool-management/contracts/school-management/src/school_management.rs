@@ -122,4 +122,59 @@ impl SchoolManagement {
 
         Ok(())
     }
+
+    pub fn update_student_class(
+        env: &Env,
+        student_id: u64,
+        new_class: Class,
+    ) -> Result<(), ContractError> {
+        let mut student: StudentDetails = match env
+            .storage()
+            .persistent()
+            .get(&DataKey::Student(student_id))
+        {
+            Some(s) => s,
+            None => return Err(ContractError::StudentNotFound),
+        };
+
+        student.wallet_address.require_auth();
+
+        student.class_name = new_class;
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Student(student_id), &student);
+
+        Ok(())
+    }
+
+    pub fn get_student_payment_history(env: &Env, student_id: u64) -> Vec<Payment> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::StudentPayments(student_id))
+            .unwrap()
+    }
+
+    pub fn remove_student(env: &Env, student_id: u64) -> Result<(), ContractError> {
+        let student: StudentDetails = match env
+            .storage()
+            .persistent()
+            .get(&DataKey::Student(student_id))
+        {
+            Some(s) => s,
+            None => return Err(ContractError::StudentNotFound),
+        };
+
+        student.wallet_address.require_auth();
+
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Student(student_id));
+
+        env.storage()
+            .persistent()
+            .remove(&DataKey::StudentPayments(student_id));
+
+        Ok(())
+    }
 }

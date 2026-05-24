@@ -114,3 +114,83 @@ fn test_make_payment() {
 
     assert_eq!(student.total_paid, amount);
 }
+
+#[test]
+fn test_update_student_class() {
+    let setup_result = setup();
+
+    let name = String::from_str(&setup_result.env, "Sib");
+
+    let class_name = Class::College;
+
+    setup_result
+        .client
+        .register_student(&setup_result.student_wallet, &name, &class_name);
+
+    let student_id = 1;
+
+    let new_class = Class::HighSchool;
+
+    let result = setup_result
+        .client
+        .try_update_student_class(&student_id, &new_class);
+
+    assert!(result.is_ok());
+
+    let student = setup_result.client.get_student(&student_id);
+
+    assert_eq!(student.class_name, new_class);
+}
+
+#[test]
+fn test_get_student_payment_history() {
+    let setup_result = setup();
+
+    let name = String::from_str(&setup_result.env, "Sib");
+
+    let class_name = Class::College;
+
+    setup_result
+        .client
+        .register_student(&setup_result.student_wallet, &name, &class_name);
+
+    let student_id = 1;
+
+    let amount = 1_000_000i128;
+
+    setup_result
+        .token_client
+        .mint(&setup_result.student_wallet, &amount);
+
+    setup_result
+        .client
+        .try_make_payment(&student_id, &amount);
+
+    let payment_history = setup_result.client.get_student_payment_history(&student_id);
+
+    assert_eq!(payment_history.len(), 1);
+    assert_eq!(payment_history.get(0).unwrap().amount, amount);
+}
+
+#[test]
+fn test_remove_student() {
+    let setup_result = setup();
+
+    let name = String::from_str(&setup_result.env, "Sib");
+
+    let class_name = Class::College;
+
+    setup_result
+        .client
+        .register_student(&setup_result.student_wallet, &name, &class_name);
+
+    let student_id = 1;
+
+    let result = setup_result.client.try_remove_student(&student_id);
+
+    assert!(result.is_ok());
+
+    let student_result = setup_result.client.try_get_student(&student_id);
+
+    assert!(student_result.is_err());
+}
